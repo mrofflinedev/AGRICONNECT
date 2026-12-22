@@ -1,0 +1,210 @@
+:root {
+  /* Daylight Editorial & Field-Ready Surfaces */
+  --surface-sand: #F7F5EF;
+  --surface-parchment: #EFECE4;
+  --surface-slate: #F4F6F5;
+  --surface-sage: #E6ECE8;
+
+  /* High-Contrast Ink & Borders */
+  --ink-charcoal: #1C241E;
+  --ink-muted: #4A554E;
+  --border-stone: #D5D0C5;
+
+  /* Brand & Semantic Status Colors */
+  --forest-primary: #1F5136;
+  --forest-hover: #163B27;
+  --navy-civic: #1B365D;
+  --terracotta-alert: #C45B3A;
+  --amber-warning: #B45309;
+  --emerald-ok: #15803D;
+  --blue-tick: #0284C7;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--ink-charcoal);
+  background-image:
+    linear-gradient(rgba(28, 36, 30, 0.62), rgba(28, 36, 30, 0.72)),
+    url('/images/openmarket.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular numerals for prices, weights, OTPs & telemetry metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-wrapper {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3.5rem;
+  flex: 1;
+}
+
+/* 1. Daylight Editorial Marketplace Surface (#F7F5EF) */
+.sand-card {
+  background: var(--surface-sand);
+  color: var(--ink-charcoal);
+  border-radius: 12px;
+  padding: 1.5rem;
+  border: 1px solid var(--border-stone);
+  box-shadow: 0 10px 25px rgba(28, 36, 30, 0.18);
+}
+
+/* 2. Agritech & Telemetry Ops Surface (#F4F6F5) */
+.slate-ops-card {
+  background: var(--surface-slate);
+  color: var(--ink-charcoal);
+  border-radius: 12px;
+  padding: 1.35rem;
+  border: 1px solid #CFD8D4;
+  box-shadow: 0 6px 18px rgba(28, 36, 30, 0.14);
+}
+
+/* 3. Co-op & Trust-First Civic Surface (KYC & Regional Admins) */
+.civic-card {
+  background: var(--surface-parchment);
+  color: var(--ink-charcoal);
+  border-radius: 12px;
+  padding: 1.5rem;
+  border: 1px solid #C8C1B4;
+  box-shadow: 0 8px 22px rgba(27, 54, 93, 0.15);
+}
+
+.civic-header {
+  background: var(--navy-civic);
+  color: #F7F5EF;
+  padding: 0.85rem 1.25rem;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+}
+
+/* High-Contrast Field Buttons (>= 4.5:1 contrast) */
+.btn-forest {
+  background: var(--forest-primary);
+  color: #F7F5EF;
+  border: none;
+  padding: 0.7rem 1.3rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+
+.btn-forest:hover {
+  background: var(--forest-hover);
+}
+
+.btn-terracotta {
+  background: var(--terracotta-alert);
+  color: #FFFFFF;
+  border: none;
+  padding: 0.65rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn-sage {
+  background: var(--surface-sage);
+  color: var(--forest-primary);
+  border: 1.5px solid var(--forest-primary);
+  padding: 0.62rem 1.15rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+/* Semantic Status Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.pill-forest {
+  background: #DCE8E0;
+  color: #163B27;
+}
+
+.pill-terracotta {
+  background: #F7DFD7;
+  color: #8F381E;
+}
+
+.pill-amber {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.pill-navy {
+  background: #DCE5F2;
+  color: #1B365D;
+}
+
+.blue-tick-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* Glare-Resistant Form Inputs */
+.input-field {
+  width: 100%;
+  padding: 0.68rem 0.85rem;
+  border: 1.5px solid #BDB6A8;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #FCFBF7;
+  color: var(--ink-charcoal);
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--forest-primary);
+  box-shadow: 0 0 0 3px rgba(31, 81, 54, 0.18);
+}
+
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+

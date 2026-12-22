@@ -1,0 +1,53 @@
+﻿export const FALLBACK_COUNTIES = [
+  { id: 1, code: '001', name: 'Mombasa' }, { id: 2, code: '002', name: 'Kwale' },
+  { id: 3, code: '003', name: 'Kilifi' }, { id: 4, code: '004', name: 'Tana River' },
+  { id: 5, code: '005', name: 'Lamu' }, { id: 6, code: '006', name: 'Taita-Taveta' },
+  { id: 7, code: '007', name: 'Garissa' }, { id: 8, code: '008', name: 'Wajir' },
+  { id: 9, code: '009', name: 'Mandera' }, { id: 10, code: '010', name: 'Marsabit' },
+  { id: 11, code: '011', name: 'Isiolo' }, { id: 12, code: '012', name: 'Meru' },
+  { id: 13, code: '013', name: 'Tharaka-Nithi' }, { id: 14, code: '014', name: 'Embu' },
+  { id: 15, code: '015', name: 'Kitui' }, { id: 16, code: '016', name: 'Machakos' },
+  { id: 17, code: '017', name: 'Makueni' }, { id: 18, code: '018', name: 'Nyandarua' },
+  { id: 19, code: '019', name: 'Nyeri' }, { id: 20, code: '020', name: 'Kirinyaga' },
+  { id: 21, code: '021', name: "Murang'a" }, { id: 22, code: '022', name: 'Kiambu' },
+  { id: 23, code: '023', name: 'Turkana' }, { id: 24, code: '024', name: 'West Pokot' },
+  { id: 25, code: '025', name: 'Samburu' }, { id: 26, code: '026', name: 'Trans Nzoia' },
+  { id: 27, code: '027', name: 'Uasin Gishu' }, { id: 28, code: '028', name: 'Elgeyo-Marakwet' },
+  { id: 29, code: '029', name: 'Nandi' }, { id: 30, code: '030', name: 'Baringo' },
+  { id: 31, code: '031', name: 'Laikipia' }, { id: 32, code: '032', name: 'Nakuru' },
+  { id: 33, code: '033', name: 'Narok' }, { id: 34, code: '034', name: 'Kajiado' },
+  { id: 35, code: '035', name: 'Kericho' }, { id: 36, code: '036', name: 'Bomet' },
+  { id: 37, code: '037', name: 'Kakamega' }, { id: 38, code: '038', name: 'Vihiga' },
+  { id: 39, code: '039', name: 'Bungoma' }, { id: 40, code: '040', name: 'Busia' },
+  { id: 41, code: '041', name: 'Siaya' }, { id: 42, code: '042', name: 'Kisumu' },
+  { id: 43, code: '043', name: 'Homa Bay' }, { id: 44, code: '044', name: 'Migori' },
+  { id: 45, code: '045', name: 'Kisii' }, { id: 46, code: '046', name: 'Nyamira' },
+  { id: 47, code: '047', name: 'Nairobi' },
+];
+
+export const FALLBACK_SUBCOUNTIES_BY_COUNTY = {
+  'Homa Bay': [
+    { id: 4301, name: 'Homa Bay Town', wards: ['Homa Bay Central', 'Homa Bay Arujo', 'Homa Bay West', 'Homa Bay East', 'Rodi Kopany Market'] },
+    { id: 4302, name: 'Kasipul', wards: ['Central Kasipul (Oyugis Market)', 'West Kasipul', 'South Kasipul', 'East Kamagak', 'West Kamagak'] },
+    { id: 4303, name: 'Kabondo Kasipul', wards: ['Kabondo East', 'Kabondo West', 'Kokwanyo/Kakelo', 'Kojwach'] },
+    { id: 4304, name: 'Karachuonyo', wards: ['Kendu Bay Town', 'West Karachuonyo', 'North Karachuonyo', 'Central', 'Kanyaluo', 'Kibiri', 'Wangchieng'] },
+    { id: 4305, name: 'Rangwe', wards: ['West Gem', 'East Gem', 'Kagan', 'Kochia'] },
+    { id: 4306, name: 'Ndhiwa', wards: ['Kwabwai', 'Kanyadoto', 'Kanyikela', 'Kabuoch North', 'Kabuoch South/Pala', 'Kanyamwa Kologi', 'Kanyamwa Kosewe'] },
+    { id: 4307, name: 'Suba North', wards: ['Mfangano Island', 'Rusinga Island', 'Kasgunga (Mbita Market)', 'Gembe', 'Lambwe'] },
+    { id: 4308, name: 'Suba South', wards: ['Gwassi South', 'Gwassi North', 'Kaksingri West', 'Ruma-Kaksingri (Sindo Market)'] },
+  ],
+  'Kisumu': [
+    { id: 4201, name: 'Kisumu Central', wards: ['Kibuye Market', 'Railways', 'Market Milimani', 'Kondele', 'Shaurimoyo Kaloleni'] },
+    { id: 4202, name: 'Kisumu East', wards: ['Kajulu', 'Kolwa East', 'Manyatta B', 'Nyalenda A', 'Kolwa Central'] },
+    { id: 4203, name: 'Kisumu West', wards: ['South West Kisumu', 'Central Kisumu', 'Kisumu North', 'West Kisumu', 'North West Kisumu'] },
+    { id: 4204, name: 'Nyando', wards: ['East Kano/Wawidhi', 'Awasi/Onjiko', 'Ahero Market', 'Kabonyo/Kanyagwal', 'Kobura'] },
+  ],
+  'Nakuru': [
+    { id: 3201, name: 'Nakuru Town East', wards: ['Wakulima Market Nakuru', 'Biashara', 'Kivumbini', 'Flamingo', 'Menengai'] },
+    { id: 3202, name: 'Naivasha', wards: ['Biashara Naivasha', 'Hells Gate', 'Lake View', 'Mai Mahiu', 'Maella'] },
+  ],
+  'Nairobi': [
+    { id: 4701, name: 'Starehe', wards: ['Wakulima / Muthurwa Market', 'Nairobi Central', 'Ngara', 'Pangani', 'Landimawe'] },
+    { id: 4702, name: 'Westlands', wards: ['Kangemi Market', 'Kitisuru', 'Parklands/Highridge', 'Karura', 'Mountain View'] },
+  ],
+};
