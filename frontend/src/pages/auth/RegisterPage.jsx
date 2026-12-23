@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, ShieldCheck, AlertCircle } from 'lucide-react';
+import { UserPlus, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { FALLBACK_COUNTIES, FALLBACK_SUBCOUNTIES_BY_COUNTY } from '../../data/kenyaLocations';
 
@@ -10,6 +10,8 @@ export default function RegisterPage() {
   const [subCounties, setSubCounties] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword2, setShowPassword2] = useState(false);
 
   const [formData, setFormData] = useState({
     username: '',
@@ -27,7 +29,8 @@ export default function RegisterPage() {
   useEffect(() => {
     axiosClient.get('/locations/counties/')
       .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) setCounties(res.data);
+        const data = res.data?.results || res.data;
+        if (Array.isArray(data) && data.length > 0) setCounties(data);
       })
       .catch(() => {});
   }, []);
@@ -38,12 +41,28 @@ export default function RegisterPage() {
       setSubCounties([]);
       return;
     }
+
     const matched = counties.find((c) => String(c.id) === String(countyId));
-    setSubCounties(matched ? (FALLBACK_SUBCOUNTIES_BY_COUNTY[matched.name] || []) : []);
+
+    let fallbackList = [];
+    if (matched) {
+      const key = Object.keys(FALLBACK_SUBCOUNTIES_BY_COUNTY).find(
+        (k) => k.toLowerCase() === String(matched.name).toLowerCase()
+      );
+      if (key) fallbackList = FALLBACK_SUBCOUNTIES_BY_COUNTY[key] || [];
+    }
+
+    const normalizedFallback = fallbackList.map((sc) =>
+      typeof sc === 'string'
+        ? { id: `${countyId}-${sc}`, name: sc }
+        : sc
+    );
+    setSubCounties(normalizedFallback);
 
     axiosClient.get(`/locations/sub-counties/?county=${countyId}`)
       .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) setSubCounties(res.data);
+        const data = res.data?.results || res.data;
+        if (Array.isArray(data) && data.length > 0) setSubCounties(data);
       })
       .catch(() => {});
   };
@@ -58,7 +77,20 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await axiosClient.post('/auth/register/', formData);
+      // Backend wants full_name, and username with no spaces
+      const cleanUsername = formData.username
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+      const payload = {
+        ...formData,
+        full_name: formData.username,
+        username: cleanUsername,
+      };
+
+      await axiosClient.post('/users/register/', payload);
       navigate('/login');
     } catch (err) {
       const data = err.response?.data;
@@ -73,6 +105,21 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  const eyeButtonStyle = {
+    position: 'absolute',
+    right: '10px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    color: '#4A554E',
+    display: 'flex',
+    alignItems: 'center',
+    padding: 4,
+  };
+
   return (
     <div style={{ maxWidth: 640, margin: '1rem auto' }}>
       <div className="civic-card">
@@ -207,24 +254,46 @@ export default function RegisterPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
             <div>
               <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Password *</label>
-              <input
-                type="password"
-                className="input-field"
-                required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className="input-field"
+                  required
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  style={{ paddingRight: '40px', width: '100%' }}
+                />
+                <button
+                  type="button"
+                  style={eyeButtonStyle}
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <div>
               <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Confirm Password *</label>
-              <input
-                type="password"
-                className="input-field"
-                required
-                value={formData.password2}
-                onChange={(e) => setFormData({ ...formData, password2: e.target.value })}
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword2 ? 'text' : 'password'}
+                  className="input-field"
+                  required
+                  value={formData.password2}
+                  onChange={(e) => setFormData({ ...formData, password2: e.target.value })}
+                  style={{ paddingRight: '40px', width: '100%' }}
+                />
+                <button
+                  type="button"
+                  style={eyeButtonStyle}
+                  onClick={() => setShowPassword2(!showPassword2)}
+                  aria-label={showPassword2 ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword2 ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
           </div>
 
