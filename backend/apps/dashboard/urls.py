@@ -7,6 +7,9 @@ from .views import (
     ResolveOrEscalateDisputeView,
     RegionalBroadcastListCreateView,
     AdminAuditLogListView,
+    AdminMembersListView,
+    AdminMemberSuspendView,
+    AdminMemberDeleteView,
 )
 
 urlpatterns = [
@@ -17,4 +20,7 @@ urlpatterns = [
     path('disputes/<uuid:ticket_id>/action/', ResolveOrEscalateDisputeView.as_view(), name='admin-dispute-action'),
     path('broadcasts/', RegionalBroadcastListCreateView.as_view(), name='admin-broadcasts'),
     path('audit-logs/', AdminAuditLogListView.as_view(), name='admin-audit-logs'),
-    ]
+    path('members/', AdminMembersListView.as_view(), name='admin-members'),
+    path('members/<int:member_id>/suspend/', AdminMemberSuspendView.as_view(), name='admin-member-suspend'),
+    path('members/<int:member_id>/', AdminMemberDeleteView.as_view(), name='admin-member-delete'),
+]

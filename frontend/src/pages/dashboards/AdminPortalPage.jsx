@@ -7,6 +7,10 @@ import {
   FileText,
   Users,
   Megaphone,
+  Search,
+  Ban,
+  Unlock,
+  Trash2,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +27,12 @@ export default function AdminPortalPage() {
   const [broadcastTitle, setBroadcastTitle] = useState('');
   const [broadcastMsg, setBroadcastMsg] = useState('');
   const [feedback, setFeedback] = useState('');
+
+  // --- NEW: All Members ---
+  const [members, setMembers] = useState([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [memberRoleFilter, setMemberRoleFilter] = useState('ALL');
 
   const loadDashboardData = async () => {
     try {
@@ -46,9 +56,28 @@ export default function AdminPortalPage() {
     }
   };
 
+  const loadMembers = async () => {
+    setMembersLoading(true);
+    try {
+      const res = await axiosClient.get('/dashboard/members/');
+      // Backend may return list OR { results: [] } OR { members: [] }
+      const list = Array.isArray(res.data) ? res.data : res.data.results || res.data.members || [];
+      setMembers(list);
+    } catch {
+      setFeedback('Could not load members. Add the backend /dashboard/members/ endpoint below.');
+    } finally {
+      setMembersLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadDashboardData();
   }, []);
+
+  // Load members only when tab is opened
+  useEffect(() => {
+    if (activeTab === 'members') loadMembers();
+  }, [activeTab]);
 
   const handleKYCReview = async (kycId, decision) => {
     let rejection_reason = '';
@@ -82,6 +111,41 @@ export default function AdminPortalPage() {
     }
   };
 
+  // --- NEW: Suspend / Unsuspend ---
+  const handleToggleSuspend = async (member) => {
+    const isSuspended = !member.is_active;
+    const reason = isSuspended
+      ? ''
+      : window.prompt(`Why are you suspending ${member.full_name || member.email}?`) || 'Suspended by admin';
+    if (!isSuspended && reason === null) return;
+    if (!window.confirm(`${isSuspended ? 'Unsuspend' : 'Suspend'} ${member.full_name || member.email}?`)) return;
+    try {
+      await axiosClient.post(`/dashboard/members/${member.id}/suspend/`, {
+        is_active: isSuspended,
+        reason,
+      });
+      setFeedback(`${member.full_name || member.email} ${isSuspended ? 'unsuspended' : 'suspended'}.`);
+      loadMembers();
+      loadDashboardData();
+    } catch (err) {
+      setFeedback(err.response?.data?.detail || 'Suspend action failed.');
+    }
+  };
+
+  // --- NEW: Remove ---
+  const handleRemoveMember = async (member) => {
+    const confirmText = window.prompt(`To REMOVE ${member.email} permanently, type DELETE:`);
+    if (confirmText !== 'DELETE') return;
+    try {
+      await axiosClient.delete(`/dashboard/members/${member.id}/`);
+      setFeedback(`${member.email} removed.`);
+      loadMembers();
+      loadDashboardData();
+    } catch (err) {
+      setFeedback(err.response?.data?.detail || 'Remove failed.');
+    }
+  };
+
   const handlePublishBroadcast = async (e) => {
     e.preventDefault();
     try {
@@ -112,6 +176,16 @@ export default function AdminPortalPage() {
   }
 
   const { admin_profile, metrics } = overview;
+
+  const filteredMembers = members.filter((m) => {
+    const q = memberSearch.toLowerCase();
+    const matchesSearch =
+      (m.full_name || '').toLowerCase().includes(q) ||
+      (m.email || '').toLowerCase().includes(q) ||
+      (m.phone || '').toLowerCase().includes(q);
+    const matchesRole = memberRoleFilter === 'ALL' || m.role === memberRoleFilter;
+    return matchesSearch && matchesRole;
+  });
 
   return (
     <div style={{ display: 'grid', gap: '1.5rem' }}>
@@ -202,6 +276,10 @@ export default function AdminPortalPage() {
           <Users size={16} /> User KYC/KYB Queue ({kycQueue.length})
         </button>
 
+        <button className={activeTab === 'members' ? 'btn-forest' : 'btn-sage'} onClick={() => setActiveTab('members')}>
+          <Users size={16} /> All Members ({members.length || metrics.total_users})
+        </button>
+
         {user?.role === 'SUPER_ADMIN' && (
           <button className={activeTab === 'admin_apps' ? 'btn-forest' : 'btn-sage'} onClick={() => setActiveTab('admin_apps')}>
             <ShieldCheck size={16} /> Admin Role Applications ({adminAppsQueue.length})
@@ -220,7 +298,79 @@ export default function AdminPortalPage() {
           <FileText size={16} /> Audit Logs
         </button>
       </div>
-            {activeTab === 'users_kyc' && (
+
+      {activeTab === 'members' && (
+        <div className="civic-card" style={{ display: 'grid', gap: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+            <h3 style={{ margin: 0 }}>All Members Who Joined</h3>
+            <button className="btn-sage" onClick={loadMembers}>Refresh</button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
+              <Search size={16} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#777' }} />
+              <input
+                className="input-field"
+                placeholder="Search name, email, phone..."
+                value={memberSearch}
+                onChange={(e) => setMemberSearch(e.target.value)}
+                style={{ paddingLeft: '2.2rem' }}
+              />
+            </div>
+            <select className="input-field" style={{ width: 180 }} value={memberRoleFilter} onChange={(e) => setMemberRoleFilter(e.target.value)}>
+              <option value="ALL">All Roles</option>
+              <option value="FARMER">Farmer</option>
+              <option value="BUYER">Buyer</option>
+              <option value="TRANSPORTER">Transporter</option>
+              <option value="SUPER_ADMIN">Super Admin</option>
+              <option value="COUNTY_ADMIN">County Admin</option>
+              <option value="SUBCOUNTY_ADMIN">Sub-County Admin</option>
+            </select>
+          </div>
+
+          {membersLoading ? (
+            <p>Loading members...</p>
+          ) : filteredMembers.length === 0 ? (
+            <p style={{ color: '#4A554E' }}>No members found. {members.length === 0 ? 'Backend endpoint missing — add part 2 below.' : 'Try a different search / role.'}</p>
+          ) : (
+            filteredMembers.map((m) => (
+              <div key={m.id} className="sand-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <div>
+                  <strong>{m.full_name || 'No name'}</strong>{' '}
+                  <span className="pill pill-navy">{m.role}</span>{' '}
+                  {!m.is_active && <span className="pill pill-terracotta">SUSPENDED</span>}{' '}
+                  {m.kyc_status && <span className="pill pill-forest">KYC: {m.kyc_status}</span>}
+                  <div style={{ fontSize: '0.88rem', color: '#4A554E', marginTop: 4 }}>
+                    {m.email} • {m.phone || 'No phone'} • {m.county_name || m.county || ''} {m.sub_county ? `• ${m.sub_county}` : ''}
+                  </div>
+                  <div style={{ fontSize: '0.82rem', color: '#777' }}>
+                    Joined: {m.date_joined ? new Date(m.date_joined).toLocaleDateString() : '—'}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <button
+                    className={m.is_active ? 'btn-terracotta' : 'btn-forest'}
+                    onClick={() => handleToggleSuspend(m)}
+                    disabled={m.email === user?.email}
+                    title={m.email === user?.email ? 'Cannot suspend yourself' : ''}
+                  >
+                    {m.is_active ? <><Ban size={16} /> Suspend</> : <><Unlock size={16} /> Unsuspend</>}
+                  </button>
+                  <button
+                    className="btn-terracotta"
+                    onClick={() => handleRemoveMember(m)}
+                    disabled={m.email === user?.email}
+                  >
+                    <Trash2 size={16} /> Remove
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {activeTab === 'users_kyc' && (
         <div className="civic-card" style={{ display: 'grid', gap: '1rem' }}>
           <h3>Pending User KYC/KYB Verifications (Grants Verified Blue Tick)</h3>
           {kycQueue.length === 0 ? (

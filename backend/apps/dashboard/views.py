@@ -1,7 +1,7 @@
 from django.db.models import Sum, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics, status, permissions
+from rest_framework import generics, status, permissions, serializers
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
@@ -19,7 +19,6 @@ from .serializers import (
 
 ADMIN_ROLES = ['SUBCOUNTY_ADMIN', 'COUNTY_ADMIN', 'REGIONAL_ADMIN', 'SUPER_ADMIN']
 
-
 class IsVerifiedAdmin(permissions.BasePermission):
     """Allows access only to approved Super, Regional, County, or Sub-County Admins."""
     def has_permission(self, request, view):
@@ -30,7 +29,6 @@ class IsVerifiedAdmin(permissions.BasePermission):
             and user.role in ADMIN_ROLES
             and user.kyc_status == 'APPROVED'
         )
-
 
 def scope_queryset_by_admin(queryset, admin_user, county_field='county', sub_county_field='sub_county', region_field='county__region'):
     """Filters any queryset strictly to the logged-in admin's geographic jurisdiction."""
@@ -43,7 +41,6 @@ def scope_queryset_by_admin(queryset, admin_user, county_field='county', sub_cou
     if admin_user.role == 'SUBCOUNTY_ADMIN' and admin_user.sub_county:
         return queryset.filter(**{sub_county_field: admin_user.sub_county})
     return queryset.none()
-
 
 class AdminDashboardOverviewView(APIView):
     permission_classes = [IsVerifiedAdmin]
@@ -118,7 +115,6 @@ class AdminDashboardOverviewView(APIView):
 
         return Response(data)
 
-
 class PendingKYCQueueView(generics.ListAPIView):
     serializer_class = AdminKYCReviewListSerializer
     permission_classes = [IsVerifiedAdmin]
@@ -142,7 +138,6 @@ class PendingKYCQueueView(generics.ListAPIView):
             sub_county_field='user__sub_county',
             region_field='user__region'
         ).order_by('submitted_at')
-
 
 class ReviewKYCApplicationView(APIView):
     permission_classes = [IsVerifiedAdmin]
@@ -192,7 +187,6 @@ class ReviewKYCApplicationView(APIView):
             status=status.HTTP_200_OK
         )
 
-
 class DisputeTicketListCreateView(generics.ListCreateAPIView):
     serializer_class = DisputeTicketSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -205,7 +199,6 @@ class DisputeTicketListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(raised_by=self.request.user)
-
 
 class ResolveOrEscalateDisputeView(APIView):
     permission_classes = [IsVerifiedAdmin]
@@ -234,7 +227,6 @@ class ResolveOrEscalateDisputeView(APIView):
         )
 
         return Response(DisputeTicketSerializer(ticket).data)
-
 
 class RegionalBroadcastListCreateView(generics.ListCreateAPIView):
     serializer_class = RegionalBroadcastSerializer
@@ -266,5 +258,106 @@ class AdminAuditLogListView(generics.ListAPIView):
             return AdminAuditLog.objects.all()
         return AdminAuditLog.objects.filter(admin_user=self.request.user)
 
+# =========================
+# ALL MEMBERS MANAGEMENT
+# =========================
 
+class AdminMemberSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    full_name = serializers.CharField(read_only=True)
+    email = serializers.EmailField(read_only=True)
+    phone = serializers.CharField(read_only=True, allow_null=True)
+    role = serializers.CharField(read_only=True)
+    kyc_status = serializers.CharField(read_only=True)
+    is_active = serializers.BooleanField(read_only=True)
+    county = serializers.SerializerMethodField()
+    county_name = serializers.SerializerMethodField()
+    sub_county = serializers.SerializerMethodField()
+    date_joined = serializers.DateTimeField(read_only=True)
 
+    def get_county(self, obj):
+        return obj.county.name if getattr(obj, 'county', None) else None
+
+    def get_county_name(self, obj):
+        return obj.county.name if getattr(obj, 'county', None) else None
+
+    def get_sub_county(self, obj):
+        return obj.sub_county.name if getattr(obj, 'sub_county', None) else None
+
+class AdminMembersListView(generics.ListAPIView):
+    """GET /dashboard/members/ — all members in admin's jurisdiction."""
+    serializer_class = AdminMemberSerializer
+    permission_classes = [IsVerifiedAdmin]
+
+    def get_queryset(self):
+        admin = self.request.user
+        qs = User.objects.all().order_by('-date_joined')
+        if admin.role == 'SUPER_ADMIN':
+            return qs.exclude(role='SUPER_ADMIN')
+        return scope_queryset_by_admin(
+            qs.exclude(role__in=ADMIN_ROLES),
+            admin,
+            county_field='county',
+            sub_county_field='sub_county',
+            region_field='region'
+        )
+
+class AdminMemberSuspendView(APIView):
+    """POST /dashboard/members/<id>/suspend/ — body: { is_active: true/false, reason: '' }"""
+    permission_classes = [IsVerifiedAdmin]
+
+    def post(self, request, member_id):
+        admin = request.user
+        member = get_object_or_404(User, id=member_id)
+
+        if member.id == admin.id:
+            return Response({"detail": "You cannot suspend yourself."}, status=status.HTTP_400_BAD_REQUEST)
+        if member.role in ADMIN_ROLES and admin.role != 'SUPER_ADMIN':
+            return Response({"detail": "Only Super Admin can suspend other admins."}, status=status.HTTP_403_FORBIDDEN)
+        if member.role == 'SUPER_ADMIN':
+            return Response({"detail": "Cannot suspend a Super Admin."}, status=status.HTTP_403_FORBIDDEN)
+
+        is_active = request.data.get('is_active')
+        reason = request.data.get('reason', '')
+        if is_active is None:
+            return Response({"detail": "is_active is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        member.is_active = bool(is_active)
+        member.save(update_fields=['is_active'])
+
+        AdminAuditLog.objects.create(
+            admin_user=admin,
+            action_type='UNSUSPEND_USER' if is_active else 'SUSPEND_USER',
+            target_user=member,
+            target_reference=member.email,
+            notes=reason or f"{'Unsuspended' if is_active else 'Suspended'} by {admin.full_name}"
+        )
+        return Response({
+            "message": f"{member.email} {'unsuspended' if is_active else 'suspended'}.",
+            "is_active": member.is_active,
+        })
+
+class AdminMemberDeleteView(APIView):
+    """DELETE /dashboard/members/<id>/ — permanently remove member."""
+    permission_classes = [IsVerifiedAdmin]
+
+    def delete(self, request, member_id):
+        admin = request.user
+        member = get_object_or_404(User, id=member_id)
+
+        if member.id == admin.id:
+            return Response({"detail": "You cannot remove yourself."}, status=status.HTTP_400_BAD_REQUEST)
+        if member.role in ADMIN_ROLES:
+            return Response({"detail": "Cannot remove an admin from here. Use Django Admin."}, status=status.HTTP_403_FORBIDDEN)
+
+        email = member.email
+        member.delete()
+
+        AdminAuditLog.objects.create(
+            admin_user=admin,
+            action_type='DELETE_USER',
+            target_user=None,
+            target_reference=email,
+            notes=f"Removed {email} by {admin.full_name}"
+        )
+        return Response({"message": f"{email} removed."}, status=status.HTTP_200_OK)
